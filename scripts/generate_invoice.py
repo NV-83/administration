@@ -24,8 +24,13 @@ LEVERANCIER = {
     "naam": "NV-83 BV",
     "adres": "Wilgenlaan 16",
     "postcode_stad": "2290 Vorselaar",
+    "postcode_stad_be": "B-2290 Vorselaar",
     "land": "België",
     "btw": "BE1043.701.093",
+    "tel": "+32479850618",
+    "email": "nick.vermeulen@mailfence.com",
+    "iban": "BE31 7350 7877 0755",
+    "bic": "KREDBEBB",
 }
 
 KLANTEN_MAPPING = {
@@ -44,7 +49,7 @@ KLANTEN_MAPPING = {
 }
 
 
-def load_logo_html() -> str:
+def load_logo_html(max_height: int = 70, max_width: int = 220, compact: bool = False) -> str:
     """Zoekt het logo in assets/ en zet het om naar een ingebedde Base64-afbeelding."""
     for path in LOGO_CANDIDATES:
         if os.path.exists(path):
@@ -53,12 +58,15 @@ def load_logo_html() -> str:
                 mime_type = "image/png"
             with open(path, "rb") as img_file:
                 encoded = base64.b64encode(img_file.read()).decode("utf-8")
+            margin_style = "margin-bottom: 4px; display: block;" if compact else ""
             return (
                 f'<img src="data:{mime_type};base64,{encoded}" '
                 f'alt="{LEVERANCIER["naam"]}" '
-                f'style="max-height: 70px; max-width: 220px; object-fit: contain;">'
+                f'style="max-height: {max_height}px; max-width: {max_width}px; object-fit: contain; {margin_style}">'
             )
 
+    if compact:
+        return f'<strong style="font-size: 12px; color: #0f172a; display: block; margin-bottom: 2px;">{LEVERANCIER["naam"]}</strong>'
     return f'<h2 style="margin: 0; font-size: 22px; color: #0f172a;">{LEVERANCIER["naam"]}</h2>'
 
 
@@ -210,8 +218,9 @@ def export_json(filepath: str, metadata: dict, financials: dict, billed_days: Li
 
 
 def export_html(filepath: str, metadata: dict, financials: dict, billed_days: List[dict]) -> None:
-    """Genereert de A4 factuurspecificatie met logo en volledige adresblokken."""
-    logo_html = load_logo_html()
+    """Genereert de A4 factuurspecificatie met logo, adresblokken en herhalende 3-koloms footer."""
+    logo_header_html = load_logo_html(max_height=70, max_width=220, compact=False)
+    logo_footer_html = load_logo_html(max_height=26, max_width=120, compact=True)
     lev = metadata["leverancier"]
     klant = metadata["klant"]
 
@@ -240,89 +249,252 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
 <meta charset="utf-8">
 <title>Factuur {metadata['referentie']} - {klant['naam']}</title>
 <style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 35px; color: #0f172a; }}
-  .top-header {{ display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 18px; margin-bottom: 25px; }}
-  .top-header h1 {{ margin: 0; font-size: 24px; color: #0f172a; }}
-  .address-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 25px; }}
-  .address-card {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; font-size: 14px; line-height: 1.5; }}
-  .address-card h3 {{ margin: 0 0 8px 0; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; }}
-  .meta-bar {{ display: flex; justify-content: space-between; background: #f1f5f9; border-radius: 6px; padding: 12px 18px; margin-bottom: 22px; font-size: 14px; }}
-  table {{ width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }}
-  th, td {{ border: 1px solid #cbd5e1; padding: 10px 14px; text-align: left; }}
-  th {{ background: #f1f5f9; color: #0f172a; font-weight: 600; }}
-  .badge {{ padding: 3px 9px; border-radius: 4px; font-weight: 500; font-size: 13px; }}
-  .badge-full {{ background: #e0f2fe; color: #0369a1; }}
-  .badge-half {{ background: #fef3c7; color: #b45309; }}
-  .totals {{ margin-top: 25px; float: right; width: 350px; }}
-  .totals table {{ border: none; font-size: 14px; }}
-  .totals td {{ border: none; padding: 6px; }}
-  .grand-total {{ font-weight: bold; font-size: 16px; border-top: 2px solid #0f172a !important; color: #0f172a; }}
-  @media print {{ body {{ margin: 10mm; }} }}
+  @page {{
+    size: A4;
+    margin: 12mm;
+  }}
+  body {{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 35px;
+    color: #0f172a;
+  }}
+  .page-wrapper {{
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+  }}
+  .page-wrapper > tbody > tr > td,
+  .page-wrapper > tfoot > tr > td {{
+    border: none;
+    padding: 0;
+  }}
+  .top-header {{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 18px;
+    margin-bottom: 25px;
+  }}
+  .top-header h1 {{
+    margin: 0;
+    font-size: 24px;
+    color: #0f172a;
+  }}
+  .address-grid {{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-bottom: 25px;
+  }}
+  .address-card {{
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 14px;
+    line-height: 1.5;
+  }}
+  .address-card h3 {{
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }}
+  .meta-bar {{
+    display: flex;
+    justify-content: space-between;
+    background: #f1f5f9;
+    border-radius: 6px;
+    padding: 12px 18px;
+    margin-bottom: 22px;
+    font-size: 14px;
+  }}
+  table.items-table {{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 14px;
+  }}
+  table.items-table th,
+  table.items-table td {{
+    border: 1px solid #cbd5e1;
+    padding: 10px 14px;
+    text-align: left;
+  }}
+  table.items-table th {{
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 600;
+  }}
+  .badge {{
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 13px;
+  }}
+  .badge-full {{
+    background: #e0f2fe;
+    color: #0369a1;
+  }}
+  .badge-half {{
+    background: #fef3c7;
+    color: #b45309;
+  }}
+  .totals {{
+    margin-top: 25px;
+    float: right;
+    width: 350px;
+    page-break-inside: avoid;
+  }}
+  .totals table {{
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    font-size: 14px;
+  }}
+  .totals td {{
+    border: none;
+    padding: 6px;
+  }}
+  .grand-total {{
+    font-weight: bold;
+    font-size: 16px;
+    border-top: 2px solid #0f172a !important;
+    color: #0f172a;
+  }}
+  .footer-spacer {{
+    height: 75px;
+  }}
+  .page-footer {{
+    margin-top: 40px;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1.15fr;
+    gap: 16px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #475569;
+  }}
+  .page-footer strong {{
+    color: #0f172a;
+  }}
+  .footer-col-right {{
+    text-align: right;
+  }}
+  @media print {{
+    body {{
+      margin: 0;
+    }}
+    .page-footer {{
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      margin-top: 0;
+      background: #ffffff;
+    }}
+  }}
 </style>
 </head>
 <body>
-  <div class="top-header">
-    <div>
-      <h1>Prestatiestaat & Factuur</h1>
-      <p style="margin: 6px 0 0 0; color: #475569; font-size: 14px;">Factuurnummer: <strong>{metadata['referentie']}</strong></p>
-      <p style="margin: 2px 0 0 0; color: #64748b; font-size: 13px;">Periode: {metadata['periode']}</p>
-    </div>
-    <div style="text-align: right;">
-      {logo_html}
-    </div>
-  </div>
-
-  <div class="address-grid">
-    <div class="address-card">
-      <h3>Leverancier</h3>
-      <strong>{lev['naam']}</strong><br>
-      {lev['adres']}<br>
-      {lev['postcode_stad']}<br>
-      {lev['land']}<br>
-      <span style="color: #475569;">BTW: {lev['btw']}</span>
-    </div>
-    <div class="address-card">
-      <h3>Klant</h3>
-      <strong>{klant['naam']}</strong><br>
-      {klant_adres_html}
-    </div>
-  </div>
-
-  <div class="meta-bar">
-    <span><strong>Totaal gepresteerd:</strong> {financials['aantal_dagen_str']} dagen</span>
-    <span><strong>Dagtarief:</strong> € {metadata['dagtarief']:,.2f}</span>
-    <span><strong>Btw-tarief:</strong> {int(metadata['btw_pct'])}%</span>
-  </div>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Datum</th>
-        <th>Status</th>
-        <th style="text-align: right;">Bedrag</th>
-      </tr>
-    </thead>
+  <table class="page-wrapper">
     <tbody>
-      {"".join(table_rows)}
+      <tr>
+        <td>
+          <div class="top-header">
+            <div>
+              <h1>Prestatiestaat & Factuur</h1>
+              <p style="margin: 6px 0 0 0; color: #475569; font-size: 14px;">Factuurnummer: <strong>{metadata['referentie']}</strong></p>
+              <p style="margin: 2px 0 0 0; color: #64748b; font-size: 13px;">Periode: {metadata['periode']}</p>
+            </div>
+            <div style="text-align: right;">
+              {logo_header_html}
+            </div>
+          </div>
+
+          <div class="address-grid">
+            <div class="address-card">
+              <h3>Leverancier</h3>
+              <strong>{lev['naam']}</strong><br>
+              {lev['adres']}<br>
+              {lev['postcode_stad']}<br>
+              {lev['land']}<br>
+              <span style="color: #475569;">BTW: {lev['btw']}</span>
+            </div>
+            <div class="address-card">
+              <h3>Klant</h3>
+              <strong>{klant['naam']}</strong><br>
+              {klant_adres_html}
+            </div>
+          </div>
+
+          <div class="meta-bar">
+            <span><strong>Totaal gepresteerd:</strong> {financials['aantal_dagen_str']} dagen</span>
+            <span><strong>Dagtarief:</strong> € {metadata['dagtarief']:,.2f}</span>
+            <span><strong>Btw-tarief:</strong> {int(metadata['btw_pct'])}%</span>
+          </div>
+
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Status</th>
+                <th style="text-align: right;">Bedrag</th>
+              </tr>
+            </thead>
+            <tbody>
+              {"".join(table_rows)}
+            </tbody>
+          </table>
+
+          <div class="totals">
+            <table>
+              <tr>
+                <td>Subtotaal ({financials['aantal_dagen_str']} dagen excl. btw):</td>
+                <td style="text-align: right;">€ {financials['subtotaal']:,.2f}</td>
+              </tr>
+              <tr>
+                <td>Btw ({int(metadata['btw_pct'])}%):</td>
+                <td style="text-align: right;">€ {financials['btw_bedrag']:,.2f}</td>
+              </tr>
+              <tr class="grand-total">
+                <td>Totaal incl. btw:</td>
+                <td style="text-align: right;">€ {financials['totaal_incl']:,.2f}</td>
+              </tr>
+            </table>
+          </div>
+          <div style="clear: both;"></div>
+        </td>
+      </tr>
     </tbody>
+    <tfoot>
+      <tr>
+        <td>
+          <div class="footer-spacer"></div>
+        </td>
+      </tr>
+    </tfoot>
   </table>
 
-  <div class="totals">
-    <table>
-      <tr>
-        <td>Subtotaal ({financials['aantal_dagen_str']} dagen excl. btw):</td>
-        <td style="text-align: right;">€ {financials['subtotaal']:,.2f}</td>
-      </tr>
-      <tr>
-        <td>Btw ({int(metadata['btw_pct'])}%):</td>
-        <td style="text-align: right;">€ {financials['btw_bedrag']:,.2f}</td>
-      </tr>
-      <tr class="grand-total">
-        <td>Totaal incl. btw:</td>
-        <td style="text-align: right;">€ {financials['totaal_incl']:,.2f}</td>
-      </tr>
-    </table>
-  </div>
+  <footer class="page-footer">
+    <div>
+      {logo_footer_html}
+      {lev['adres']}<br>
+      {lev['postcode_stad_be']}
+    </div>
+    <div>
+      <strong>Tel</strong> {lev['tel']}<br>
+      <strong>E-mail</strong> {lev['email']}
+    </div>
+    <div class="footer-col-right">
+      <strong>BTW</strong> {lev['btw']}<br>
+      <strong>IBAN</strong> {lev['iban']}<br>
+      <strong>Swift/BIC</strong> {lev['bic']}
+    </div>
+  </footer>
 </body>
 </html>
 """
