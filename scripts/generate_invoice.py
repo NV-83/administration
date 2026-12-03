@@ -314,7 +314,7 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
     font-size: 14px;
   }}
   table.items-table {{
-    width: 65%;
+    width: 85%;
     min-width: 420px;
     border-collapse: collapse;
     margin-top: 10px;
