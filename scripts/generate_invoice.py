@@ -5,7 +5,10 @@ import json
 import mimetypes
 import os
 import re
+import shutil
+import subprocess
 from datetime import datetime
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 CSV_INPUT_PATH = "data/uren.csv"
@@ -50,9 +53,12 @@ def load_logo_html() -> str:
                 mime_type = "image/png"
             with open(path, "rb") as img_file:
                 encoded = base64.b64encode(img_file.read()).decode("utf-8")
-            return f'<img src="data:{mime_type};base64,{encoded}" alt="{LEVERANCIER["naam"]}" style="max-height: 70px; max-width: 220px; object-fit: contain;">'
+            return (
+                f'<img src="data:{mime_type};base64,{encoded}" '
+                f'alt="{LEVERANCIER["naam"]}" '
+                f'style="max-height: 70px; max-width: 220px; object-fit: contain;">'
+            )
 
-    # Fallback indien het logo nog niet is geüpload
     return f'<h2 style="margin: 0; font-size: 22px; color: #0f172a;">{LEVERANCIER["naam"]}</h2>'
 
 
@@ -97,9 +103,9 @@ def get_next_invoice_number(klant_key: str, manual_nr: str = "") -> str:
         return "001"
 
     found_numbers = []
-    pattern = re.compile(r"factuur_(\d+)\.(html|json|csv)$")
+    pattern = re.compile(r"factuur_(\d+)\.(html|json|csv|pdf)$")
 
-    for root, _, files in os.walk(klant_dir):
+    for _, _, files in os.walk(klant_dir):
         for f in files:
             match = pattern.search(f)
             if match:
@@ -324,12 +330,54 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
         f.write(html_content)
 
 
-def emit_github_outputs(metadata: dict, financials: dict, output_dir: str, billed_days: List[dict]) -> None:
+def export_pdf(html_filepath: str, pdf_filepath: str) -> bool:
+    """Converteert het HTML-bestand naar PDF via headless Chrome/Chromium."""
+    chrome_bin = (
+        shutil.which("google-chrome")
+        or shutil.which("chromium")
+        or shutil.which("chromium-browser")
+    )
+    if not chrome_bin:
+        print("Waarschuwing: Chrome/Chromium niet gevonden, PDF-export overgeslagen.")
+        return False
+
+    html_uri = Path(html_filepath).resolve().as_uri()
+    pdf_abs = str(Path(pdf_filepath).resolve())
+
+    cmd = [
+        chrome_bin,
+        "--headless",
+        "--no-sandbox",
+        "--disable-gpu",
+        "--no-pdf-header-footer",
+        f"--print-to-pdf={pdf_abs}",
+        html_uri,
+    ]
+
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except subprocess.CalledProcessError as e:
+        print(f"Fout bij PDF-generatie: {e}")
+        return False
+
+
+def emit_github_outputs(
+    metadata: dict, financials: dict, output_dir: str, billed_days: List[dict], pdf_created: bool
+) -> None:
     """Rapporteert naar de GitHub Actions Summary."""
     lines_summary = []
     for d in billed_days:
         dt = datetime.strptime(d["datum"], "%Y-%m-%d")
         lines_summary.append(f"- **{dt.strftime('%d-%m')}:** {d['status']} (€ {d['bedrag']:,.2f})")
+
+    bestanden = [
+        f"- `factuur_{metadata['factuur_nr']}.html`",
+        f"- `factuur_{metadata['factuur_nr']}.json`",
+        f"- `factuur_{metadata['factuur_nr']}.csv`",
+    ]
+    if pdf_created:
+        bestanden.insert(0, f"- `factuur_{metadata['factuur_nr']}.pdf`")
 
     summary_md = f"""# Factuurdossier Gegenereerd: {metadata['klant']['naam']} ({metadata['periode']})
 
@@ -342,9 +390,7 @@ def emit_github_outputs(metadata: dict, financials: dict, output_dir: str, bille
 {chr(10).join(lines_summary)}
 
 **Aangemaakte bestanden:**
-- `factuur_{metadata['factuur_nr']}.html`
-- `factuur_{metadata['factuur_nr']}.json`
-- `factuur_{metadata['factuur_nr']}.csv`
+{chr(10).join(bestanden)}
 """
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
@@ -363,6 +409,7 @@ def main() -> None:
     month_prefix = determine_target_month(target_month_env)
     records = load_monthly_records(CSV_INPUT_PATH, month_prefix)
 
+    # Fallback bij testen indien doelmaand leeg is
     if not records and not target_month_env:
         current_month = datetime.now().strftime("%Y-%m")
         records = load_monthly_records(CSV_INPUT_PATH, current_month)
@@ -395,8 +442,9 @@ def main() -> None:
     export_csv(f"{base_path}.csv", billed_days)
     export_json(f"{base_path}.json", metadata, financials, billed_days)
     export_html(f"{base_path}.html", metadata, financials, billed_days)
+    pdf_created = export_pdf(f"{base_path}.html", f"{base_path}.pdf")
 
-    emit_github_outputs(metadata, financials, output_dir, billed_days)
+    emit_github_outputs(metadata, financials, output_dir, billed_days, pdf_created)
     print(f"Factuur {referentie} ({klant_info['naam']}) succesvol aangemaakt.")
 
 
