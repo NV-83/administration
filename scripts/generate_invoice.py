@@ -227,13 +227,12 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
     table_rows = []
     for d in billed_days:
         dt = datetime.strptime(d["datum"], "%Y-%m-%d")
-        datum_kort = dt.strftime("%d-%m")
         datum_volledig = dt.strftime("%d-%m-%Y")
         badge_class = "badge-half" if d["status"] == "Halve dag" else "badge-full"
 
         table_rows.append(f"""
         <tr>
-          <td style="font-weight: 500;">{datum_volledig} ({datum_kort})</td>
+          <td style="font-weight: 500;">{datum_volledig}</td>
           <td><span class="badge {badge_class}">{d['status']}</span></td>
           <td style="text-align: right;">€ {d['bedrag']:,.2f}</td>
         </tr>
@@ -249,6 +248,9 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
 <meta charset="utf-8">
 <title>Factuur {metadata['referentie']} - {klant['naam']}</title>
 <style>
+  * {{
+    box-sizing: border-box;
+  }}
   @page {{
     size: A4;
     margin: 12mm;
@@ -312,7 +314,8 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
     font-size: 14px;
   }}
   table.items-table {{
-    width: 100%;
+    width: 65%;
+    min-width: 420px;
     border-collapse: collapse;
     margin-top: 10px;
     font-size: 14px;
@@ -320,7 +323,7 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
   table.items-table th,
   table.items-table td {{
     border: 1px solid #cbd5e1;
-    padding: 10px 14px;
+    padding: 9px 14px;
     text-align: left;
   }}
   table.items-table th {{
@@ -343,9 +346,9 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
     color: #b45309;
   }}
   .totals {{
-    margin-top: 25px;
-    float: right;
-    width: 350px;
+    margin-top: 20px;
+    width: 65%;
+    min-width: 420px;
     page-break-inside: avoid;
   }}
   .totals table {{
@@ -356,7 +359,7 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
   }}
   .totals td {{
     border: none;
-    padding: 6px;
+    padding: 6px 14px;
   }}
   .grand-total {{
     font-weight: bold;
@@ -447,9 +450,9 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
           <table class="items-table">
             <thead>
               <tr>
-                <th>Datum</th>
-                <th>Status</th>
-                <th style="text-align: right;">Bedrag</th>
+                <th style="width: 34%;">Datum</th>
+                <th style="width: 36%;">Status</th>
+                <th style="width: 30%; text-align: right;">Bedrag</th>
               </tr>
             </thead>
             <tbody>
@@ -473,7 +476,6 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
               </tr>
             </table>
           </div>
-          <div style="clear: both;"></div>
         </td>
       </tr>
     </tbody>
@@ -551,3 +553,84 @@ def emit_github_outputs(
     lines_summary = []
     for d in billed_days:
         dt = datetime.strptime(d["datum"], "%Y-%m-%d")
+        lines_summary.append(f"- **{dt.strftime('%d-%m-%Y')}:** {d['status']} (€ {d['bedrag']:,.2f})")
+
+    bestanden = [
+        f"- `factuur_{metadata['factuur_nr']}.html`",
+        f"- `factuur_{metadata['factuur_nr']}.json`",
+        f"- `factuur_{metadata['factuur_nr']}.csv`",
+    ]
+    if pdf_created:
+        bestanden.insert(0, f"- `factuur_{metadata['factuur_nr']}.pdf`")
+
+    summary_md = f"""# Factuurdossier Gegenereerd: {metadata['klant']['naam']} ({metadata['periode']})
+
+- **Factuurnummer:** `{metadata['referentie']}`
+- **Locatie in repo:** `{output_dir}/`
+- **Totaal gepresteerd:** {financials['aantal_dagen_str']} dagen (dagtarief € {metadata['dagtarief']:,.2f})
+- **Subtotaal:** € {financials['subtotaal']:,.2f} | **Btw ({int(metadata['btw_pct'])}%):** € {financials['btw_bedrag']:,.2f} | **Totaal incl. btw:** € {financials['totaal_incl']:,.2f}
+
+### Overzicht dagen:
+{chr(10).join(lines_summary)}
+
+**Aangemaakte bestanden:**
+{chr(10).join(bestanden)}
+"""
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(summary_md)
+
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"klant={metadata['klant_key']}\n")
+            f.write(f"factuur_nr={metadata['factuur_nr']}\n")
+            f.write(f"periode={metadata['periode']}\n")
+            f.write(f"output_dir={output_dir}\n")
+
+
+def main() -> None:
+    klant_key, klant_info, dagtarief, btw_pct, target_month_env, manual_nr = parse_environment()
+    month_prefix = determine_target_month(target_month_env)
+    records = load_monthly_records(CSV_INPUT_PATH, month_prefix)
+
+    # Fallback bij testen indien doelmaand leeg is
+    if not records and not target_month_env:
+        current_month = datetime.now().strftime("%Y-%m")
+        records = load_monthly_records(CSV_INPUT_PATH, current_month)
+        if records:
+            month_prefix = current_month
+
+    factuur_nr = get_next_invoice_number(klant_key, manual_nr)
+    jaar_str, maand_str = month_prefix.split("-")
+    folder_periode = f"{maand_str}-{jaar_str}"
+    referentie = f"NV83-{jaar_str}-{factuur_nr}"
+
+    output_dir = os.path.join(BASE_FACTURATIE_DIR, klant_key, folder_periode)
+    os.makedirs(output_dir, exist_ok=True)
+
+    billed_days, financials = calculate_days_and_financials(records, dagtarief, btw_pct)
+
+    metadata = {
+        "klant_key": klant_key,
+        "leverancier": LEVERANCIER,
+        "klant": klant_info,
+        "periode": folder_periode,
+        "factuur_nr": factuur_nr,
+        "referentie": referentie,
+        "dagtarief": dagtarief,
+        "btw_pct": btw_pct,
+        "datum_gegenereerd": datetime.now().isoformat(),
+    }
+
+    base_path = os.path.join(output_dir, f"factuur_{factuur_nr}")
+    export_csv(f"{base_path}.csv", billed_days)
+    export_json(f"{base_path}.json", metadata, financials, billed_days)
+    export_html(f"{base_path}.html", metadata, financials, billed_days)
+    pdf_created = export_pdf(f"{base_path}.html", f"{base_path}.pdf")
+
+    emit_github_outputs(metadata, financials, output_dir, billed_days, pdf_created)
+    print(f"Factuur {referentie} ({klant_info['naam']}) succesvol aangemaakt.")
+
+
+if __name__ == "__main__":
+    main()
