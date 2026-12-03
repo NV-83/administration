@@ -365,18 +365,25 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
     color: #0f172a;
   }}
   .footer-spacer {{
-    height: 75px;
+    height: 85px;
   }}
   .page-footer {{
     margin-top: 40px;
-    border-top: 1px solid #cbd5e1;
-    padding-top: 12px;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr 1.15fr;
-    gap: 16px;
     font-size: 11.5px;
     line-height: 1.45;
     color: #475569;
+    background: #ffffff;
+  }}
+  .footer-line {{
+    height: 1px;
+    background-color: #cbd5e1;
+    width: 100%;
+    margin-bottom: 12px;
+  }}
+  .footer-grid {{
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1.15fr;
+    gap: 16px;
   }}
   .page-footer strong {{
     color: #0f172a;
@@ -394,7 +401,7 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
       left: 0;
       right: 0;
       margin-top: 0;
-      background: #ffffff;
+      padding-bottom: 2px;
     }}
   }}
 </style>
@@ -480,19 +487,22 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
   </table>
 
   <footer class="page-footer">
-    <div>
-      {logo_footer_html}
-      {lev['adres']}<br>
-      {lev['postcode_stad_be']}
-    </div>
-    <div>
-      <strong>Tel</strong> {lev['tel']}<br>
-      <strong>E-mail</strong> {lev['email']}
-    </div>
-    <div class="footer-col-right">
-      <strong>BTW</strong> {lev['btw']}<br>
-      <strong>IBAN</strong> {lev['iban']}<br>
-      <strong>Swift/BIC</strong> {lev['bic']}
+    <div class="footer-line"></div>
+    <div class="footer-grid">
+      <div>
+        {logo_footer_html}
+        {lev['adres']}<br>
+        {lev['postcode_stad_be']}
+      </div>
+      <div>
+        <strong>Tel</strong> {lev['tel']}<br>
+        <strong>E-mail</strong> {lev['email']}
+      </div>
+      <div class="footer-col-right">
+        <strong>BTW</strong> {lev['btw']}<br>
+        <strong>IBAN</strong> {lev['iban']}<br>
+        <strong>Swift/BIC</strong> {lev['bic']}
+      </div>
     </div>
   </footer>
 </body>
@@ -541,84 +551,3 @@ def emit_github_outputs(
     lines_summary = []
     for d in billed_days:
         dt = datetime.strptime(d["datum"], "%Y-%m-%d")
-        lines_summary.append(f"- **{dt.strftime('%d-%m')}:** {d['status']} (€ {d['bedrag']:,.2f})")
-
-    bestanden = [
-        f"- `factuur_{metadata['factuur_nr']}.html`",
-        f"- `factuur_{metadata['factuur_nr']}.json`",
-        f"- `factuur_{metadata['factuur_nr']}.csv`",
-    ]
-    if pdf_created:
-        bestanden.insert(0, f"- `factuur_{metadata['factuur_nr']}.pdf`")
-
-    summary_md = f"""# Factuurdossier Gegenereerd: {metadata['klant']['naam']} ({metadata['periode']})
-
-- **Factuurnummer:** `{metadata['referentie']}`
-- **Locatie in repo:** `{output_dir}/`
-- **Totaal gepresteerd:** {financials['aantal_dagen_str']} dagen (dagtarief € {metadata['dagtarief']:,.2f})
-- **Subtotaal:** € {financials['subtotaal']:,.2f} | **Btw ({int(metadata['btw_pct'])}%):** € {financials['btw_bedrag']:,.2f} | **Totaal incl. btw:** € {financials['totaal_incl']:,.2f}
-
-### Overzicht dagen:
-{chr(10).join(lines_summary)}
-
-**Aangemaakte bestanden:**
-{chr(10).join(bestanden)}
-"""
-    if "GITHUB_STEP_SUMMARY" in os.environ:
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-            f.write(summary_md)
-
-    if "GITHUB_OUTPUT" in os.environ:
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-            f.write(f"klant={metadata['klant_key']}\n")
-            f.write(f"factuur_nr={metadata['factuur_nr']}\n")
-            f.write(f"periode={metadata['periode']}\n")
-            f.write(f"output_dir={output_dir}\n")
-
-
-def main() -> None:
-    klant_key, klant_info, dagtarief, btw_pct, target_month_env, manual_nr = parse_environment()
-    month_prefix = determine_target_month(target_month_env)
-    records = load_monthly_records(CSV_INPUT_PATH, month_prefix)
-
-    # Fallback bij testen indien doelmaand leeg is
-    if not records and not target_month_env:
-        current_month = datetime.now().strftime("%Y-%m")
-        records = load_monthly_records(CSV_INPUT_PATH, current_month)
-        if records:
-            month_prefix = current_month
-
-    factuur_nr = get_next_invoice_number(klant_key, manual_nr)
-    jaar_str, maand_str = month_prefix.split("-")
-    folder_periode = f"{maand_str}-{jaar_str}"
-    referentie = f"NV83-{jaar_str}-{factuur_nr}"
-
-    output_dir = os.path.join(BASE_FACTURATIE_DIR, klant_key, folder_periode)
-    os.makedirs(output_dir, exist_ok=True)
-
-    billed_days, financials = calculate_days_and_financials(records, dagtarief, btw_pct)
-
-    metadata = {
-        "klant_key": klant_key,
-        "leverancier": LEVERANCIER,
-        "klant": klant_info,
-        "periode": folder_periode,
-        "factuur_nr": factuur_nr,
-        "referentie": referentie,
-        "dagtarief": dagtarief,
-        "btw_pct": btw_pct,
-        "datum_gegenereerd": datetime.now().isoformat(),
-    }
-
-    base_path = os.path.join(output_dir, f"factuur_{factuur_nr}")
-    export_csv(f"{base_path}.csv", billed_days)
-    export_json(f"{base_path}.json", metadata, financials, billed_days)
-    export_html(f"{base_path}.html", metadata, financials, billed_days)
-    pdf_created = export_pdf(f"{base_path}.html", f"{base_path}.pdf")
-
-    emit_github_outputs(metadata, financials, output_dir, billed_days, pdf_created)
-    print(f"Factuur {referentie} ({klant_info['naam']}) succesvol aangemaakt.")
-
-
-if __name__ == "__main__":
-    main()
