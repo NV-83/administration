@@ -13,6 +13,10 @@ def extract(label):
     return "" if val.lower() in ["_no response_", "none"] else val
 
 datum = extract("Datum")
+type_dag = extract("Type werkdag")
+if type_dag not in ["Volledige dag", "Halve dag"]:
+    type_dag = "Volledige dag"
+
 locatie = extract("Locatie")
 start = extract("Startuur")
 eind = extract("Einduur")
@@ -28,7 +32,6 @@ locatie_extra = extract("Locatie extra (optioneel)")
 if locatie_extra in ["-", "_no response_", "none"]:
     locatie_extra = ""
 
-# Als er een extra shift is maar geen afwijkende locatie gekozen, standaard Thuis
 if start_extra and eind_extra and not locatie_extra:
     locatie_extra = "Thuis"
 
@@ -38,19 +41,16 @@ if not omschrijving:
 
 fmt = "%H:%M"
 
-# 1. Reguliere shift in minuten
 t_start = datetime.strptime(start, fmt)
 t_eind = datetime.strptime(eind, fmt)
 netto_dag_min = int((t_eind - t_start).total_seconds() / 60) - pauze
 
-# 2. Extra shift in minuten
 netto_extra_min = 0
 if start_extra and eind_extra:
     t_start_ex = datetime.strptime(start_extra, fmt)
     t_eind_ex = datetime.strptime(eind_extra, fmt)
     netto_extra_min = int((t_eind_ex - t_start_ex).total_seconds() / 60) - pauze_extra
 
-# 3. Totalen berekenen
 totale_minuten = max(0, netto_dag_min + netto_extra_min)
 uren = totale_minuten // 60
 minuten = totale_minuten % 60
@@ -63,13 +63,13 @@ os.makedirs("data", exist_ok=True)
 file_exists = os.path.isfile(csv_path)
 
 header = [
-    "datum", "locatie", "start", "eind", "pauze_min",
+    "datum", "locatie", "type_dag", "start", "eind", "pauze_min",
     "locatie_extra", "start_extra", "eind_extra", "pauze_extra_min",
     "duur", "netto_uren", "omschrijving"
 ]
 
 row = [
-    datum, locatie, start, eind, pauze,
+    datum, locatie, type_dag, start, eind, pauze,
     locatie_extra, start_extra, eind_extra, (pauze_extra if start_extra else ""),
     duur, totale_netto_uren, omschrijving
 ]

@@ -20,9 +20,12 @@ if os.path.exists("data/uren.csv"):
 fmt = "%H:%M"
 thuis_minuten = 0
 kantoor_minuten = 0
+mandagen = 0.0
 
 for r in rows:
-    # Berekening Shift 1
+    t_dag = r.get("type_dag", "Volledige dag")
+    mandagen += 0.5 if t_dag == "Halve dag" else 1.0
+
     try:
         t1 = datetime.strptime(r["start"], fmt)
         t2 = datetime.strptime(r["eind"], fmt)
@@ -36,7 +39,6 @@ for r in rows:
     else:
         kantoor_minuten += s1_min
 
-    # Berekening Shift 2 (extra)
     if r.get("start_extra") and r.get("eind_extra"):
         try:
             t1_ex = datetime.strptime(r["start_extra"], fmt)
@@ -54,19 +56,19 @@ for r in rows:
 
 thuis_uren = round(thuis_minuten / 60.0, 2)
 kantoor_uren = round(kantoor_minuten / 60.0, 2)
-
 totale_minuten = thuis_minuten + kantoor_minuten
 totaal_uren = round(totale_minuten / 60.0, 2)
 totaal_duur_str = f"{totale_minuten // 60:02d}:{totale_minuten % 60:02d}"
 
 md = f"# Timesheet Week: {maandag.strftime('%d-%m-%Y')} t/m {vandaag.strftime('%d-%m-%Y')}\n\n"
-md += f"- **Totaal gewerkt:** {totaal_duur_str} ({totaal_uren:.2f} uur)\n"
+md += f"- **Totaal gewerkt:** {totaal_duur_str} ({totaal_uren:.2f} uur) — **{mandagen:g} mandagen**\n"
 md += f"- **Kantoor / On-site:** {kantoor_uren:.2f} uur | **Thuiswerk:** {thuis_uren:.2f} uur\n\n"
-md += "| Datum | Shift 1 | Shift 2 (extra) | Duur | Netto Uur | Omschrijving |\n"
-md += "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+md += "| Datum | Type | Shift 1 | Shift 2 (extra) | Duur | Netto Uur | Omschrijving |\n"
+md += "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
 
 for r in rows:
     pauze_1 = r.get("pauze_min", "0")
+    t_dag = r.get("type_dag", "Volledige dag")
     shift1 = f"{r['start']}-{r['eind']} ({r['locatie']}, p: {pauze_1}m)"
     
     shift2 = "-"
@@ -80,7 +82,7 @@ for r in rows:
     duur_val = r.get("duur", "-")
     netto_val = r.get("netto_uren", "0")
     omschr = r.get("omschrijving", "-")
-    md += f"| {r['datum']} | {shift1} | {shift2} | **{duur_val}** | {netto_val} | {omschr} |\n"
+    md += f"| {r['datum']} | {t_dag} | {shift1} | {shift2} | **{duur_val}** | {netto_val} | {omschr} |\n"
 
 with open("output/timesheet_week.md", "w", encoding="utf-8") as f:
     f.write(md)

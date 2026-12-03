@@ -1,6 +1,6 @@
 name: Werkdag registreren
 description: Registreer gewerkte uren, pauze en werklocatie.
-title: "Tijdsregistratie"
+title: "Tijdsregistratie: "
 labels: ["tijdsregistratie"]
 assignees:
   - V3rmeulen
@@ -10,6 +10,16 @@ body:
     attributes:
       label: Datum
       description: Formaat JJJJ-MM-DD (bijv. 2026-11-11)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: type_dag
+    attributes:
+      label: Type werkdag
+      options:
+        - Volledige dag
+        - Halve dag
     validations:
       required: true
 
