@@ -101,6 +101,18 @@ def determine_target_month(target_month_override: str) -> str:
     return f"{jaar}-{maand:02d}"
 
 
+def calculate_invoice_date(month_prefix: str) -> str:
+    """Berekent de factuurdatum: altijd de 1e van de maand volgend op de gepresteerde maand."""
+    jaar, maand = map(int, month_prefix.split("-"))
+    if maand == 12:
+        factuur_jaar = jaar + 1
+        factuur_maand = 1
+    else:
+        factuur_jaar = jaar
+        factuur_maand = maand + 1
+    return f"01-{factuur_maand:02d}-{factuur_jaar}"
+
+
 def get_next_invoice_number(klant_key: str, manual_nr: str = "") -> str:
     """Bepaalt het volgende volgnummer met 3 cijfers (bijv. '001', '002')."""
     if manual_nr:
@@ -111,7 +123,7 @@ def get_next_invoice_number(klant_key: str, manual_nr: str = "") -> str:
         return "001"
 
     found_numbers = []
-    pattern = re.compile(r"factuur_(\d+)\.(html|json|csv|pdf)$")
+    pattern = re.compile(r"factuur_(\d+)(?:_NV-83)?\.(html|json|csv|pdf)$")
 
     for _, _, files in os.walk(klant_dir):
         for f in files:
@@ -218,7 +230,7 @@ def export_json(filepath: str, metadata: dict, financials: dict, billed_days: Li
 
 
 def export_html(filepath: str, metadata: dict, financials: dict, billed_days: List[dict]) -> None:
-    """Genereert de A4 factuurspecificatie met logo, adresblokken en herhalende 3-koloms footer."""
+    """Genereert de A4 factuurspecificatie met logo, factuurdatum, adresblokken en 3-koloms footer."""
     logo_header_html = load_logo_html(max_height=70, max_width=220, compact=False)
     logo_footer_html = load_logo_html(max_height=26, max_width=120, compact=True)
     lev = metadata["leverancier"]
@@ -418,7 +430,8 @@ def export_html(filepath: str, metadata: dict, financials: dict, billed_days: Li
             <div>
               <h1>Prestatiestaat & Factuur</h1>
               <p style="margin: 6px 0 0 0; color: #475569; font-size: 14px;">Factuurnummer: <strong>{metadata['referentie']}</strong></p>
-              <p style="margin: 2px 0 0 0; color: #64748b; font-size: 13px;">Periode: {metadata['periode']}</p>
+              <p style="margin: 2px 0 0 0; color: #475569; font-size: 13px;">Factuurdatum: <strong>{metadata['factuurdatum']}</strong></p>
+              <p style="margin: 2px 0 0 0; color: #64748b; font-size: 13px;">Prestatieperiode: {metadata['periode']}</p>
             </div>
             <div style="text-align: right;">
               {logo_header_html}
@@ -555,17 +568,19 @@ def emit_github_outputs(
         dt = datetime.strptime(d["datum"], "%Y-%m-%d")
         lines_summary.append(f"- **{dt.strftime('%d-%m-%Y')}:** {d['status']} (€ {d['bedrag']:,.2f})")
 
+    base_filename = f"factuur_{metadata['factuur_nr']}_NV-83"
     bestanden = [
-        f"- `factuur_{metadata['factuur_nr']}.html`",
-        f"- `factuur_{metadata['factuur_nr']}.json`",
-        f"- `factuur_{metadata['factuur_nr']}.csv`",
+        f"- `{base_filename}.html`",
+        f"- `{base_filename}.json`",
+        f"- `{base_filename}.csv`",
     ]
     if pdf_created:
-        bestanden.insert(0, f"- `factuur_{metadata['factuur_nr']}.pdf`")
+        bestanden.insert(0, f"- `{base_filename}.pdf`")
 
     summary_md = f"""# Factuurdossier Gegenereerd: {metadata['klant']['naam']} ({metadata['periode']})
 
 - **Factuurnummer:** `{metadata['referentie']}`
+- **Factuurdatum:** `{metadata['factuurdatum']}`
 - **Locatie in repo:** `{output_dir}/`
 - **Totaal gepresteerd:** {financials['aantal_dagen_str']} dagen (dagtarief € {metadata['dagtarief']:,.2f})
 - **Subtotaal:** € {financials['subtotaal']:,.2f} | **Btw ({int(metadata['btw_pct'])}%):** € {financials['btw_bedrag']:,.2f} | **Totaal incl. btw:** € {financials['totaal_incl']:,.2f}
@@ -604,6 +619,7 @@ def main() -> None:
     jaar_str, maand_str = month_prefix.split("-")
     folder_periode = f"{maand_str}-{jaar_str}"
     referentie = f"NV83-{jaar_str}-{factuur_nr}"
+    factuurdatum = calculate_invoice_date(month_prefix)
 
     output_dir = os.path.join(BASE_FACTURATIE_DIR, klant_key, folder_periode)
     os.makedirs(output_dir, exist_ok=True)
@@ -617,19 +633,20 @@ def main() -> None:
         "periode": folder_periode,
         "factuur_nr": factuur_nr,
         "referentie": referentie,
+        "factuurdatum": factuurdatum,
         "dagtarief": dagtarief,
         "btw_pct": btw_pct,
         "datum_gegenereerd": datetime.now().isoformat(),
     }
 
-    base_path = os.path.join(output_dir, f"factuur_{factuur_nr}")
+    base_path = os.path.join(output_dir, f"factuur_{factuur_nr}_NV-83")
     export_csv(f"{base_path}.csv", billed_days)
     export_json(f"{base_path}.json", metadata, financials, billed_days)
     export_html(f"{base_path}.html", metadata, financials, billed_days)
     pdf_created = export_pdf(f"{base_path}.html", f"{base_path}.pdf")
 
     emit_github_outputs(metadata, financials, output_dir, billed_days, pdf_created)
-    print(f"Factuur {referentie} ({klant_info['naam']}) succesvol aangemaakt.")
+    print(f"Factuur {referentie} ({klant_info['naam']}, datum {factuurdatum}) succesvol aangemaakt.")
 
 
 if __name__ == "__main__":
