@@ -1,0 +1,105 @@
+{
+  "metadata": {
+    "klant_key": "waso",
+    "leverancier": {
+      "naam": "NV-83 BV",
+      "adres": "Wilgenlaan 16",
+      "postcode_stad": "2290 Vorselaar",
+      "postcode_stad_be": "B-2290 Vorselaar",
+      "land": "België",
+      "btw": "BE1043.701.093",
+      "tel": "+32479850618",
+      "email": "nick.vermeulen@mailfence.com",
+      "iban": "BE31 7350 7877 0755",
+      "bic": "KREDBEBB"
+    },
+    "klant": {
+      "naam": "Vivid Resourcing",
+      "adres": "Old Bailey 10",
+      "postcode_stad": "EC4M 7NG Londen",
+      "land": "Verenigd Koninkrijk"
+    },
+    "periode": "12-2026",
+    "factuur_nr": "test",
+    "referentie": "NV83-2026-test",
+    "factuurdatum": "01-01-2027",
+    "dagtarief": 650.0,
+    "btw_pct": 21.0,
+    "datum_gegenereerd": "2026-12-15T19:47:55.262855"
+  },
+  "financieel": {
+    "aantal_dagen": 11.0,
+    "aantal_dagen_str": "11",
+    "subtotaal": 7150.0,
+    "btw_bedrag": 1501.5,
+    "totaal_incl": 8651.5
+  },
+  "gefactureerde_dagen": [
+    {
+      "datum": "2026-12-01",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-02",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-03",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-04",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-07",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-08",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-09",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-10",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-11",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-14",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    },
+    {
+      "datum": "2026-12-15",
+      "status": "Volledige dag",
+      "factor": 1.0,
+      "bedrag": 650.0
+    }
+  ]
+}
