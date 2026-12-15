@@ -1,17 +1,27 @@
-datum,locatie,start,eind,pauze_min,locatie_extra,start_extra,eind_extra,pauze_extra_min,duur,netto_uren,omschrijving
-2026-11-09,Kantoor,08:30,16:45,30,,,,,07:45,7.75,- ontvangst - installatie laptop (from scratch)  --> Issues met dnf <-> Red hat subscription
-2026-11-10,Kantoor,07:30,15:50,30,Thuis,20:00,21:00,0,08:50,8.83,- Merge PR's git secrets - Update drivers - configuratie laptop - research hoe alles werkt - testen rechten + aanvragen ontbrekende
+datum,locatie,start,eind,pauze_min,locatie_extra,start_extra,eind_extra,pauze_extra_min,duur,netto_uren,omschrijving,,
+2026-11-09,Kantoor,08:30,16:45,30,,,,,07:45,7.75,- ontvangst - installatie laptop (from scratch)  --> Issues met dnf <-> Red hat subscription,,
+2026-11-10,Kantoor,07:30,15:50,30,Thuis,20:00,21:00,0,08:50,8.83,- Merge PR's git secrets - Update drivers - configuratie laptop - research hoe alles werkt - testen rechten + aanvragen ontbrekende,,
 2026-11-12,Kantoor,07:30,15:30,30,,,,,07:30,7.5,-  install software, certificates, tools & setup vpn & proxy
-2026-11-13,Thuis,08:15,17:00,30,,,,,08:15,8.25,- review documentation, reading into vaultwarden operator setup
-2026-11-16,Thuis,08:40,16:00,30,Thuis,20:00,21:00,0,07:50,7.83,- Release Capmeeting to ACC - Installation K3s locally + start setup vault operator chart
-2026-11-17,Kantoor,07:30,16:00,30,,,,,08:00,8.0,Installation external secret operator with connection to Vaultwarden. Setup testcase with external secret ref To test: what if vaultwarden is down.  Does applications go down?
-2026-11-18,Kantoor,7:30,15:30,15,,,,,07:45,7.75,- architecture eso  - debugging openshift access
-2026-11-19,Thuis,08:30,16:30,60,Thuis,20:00,21:30,0,08:30,8.5,- base images - images builder - ci investigation - update nginx images --> Nginx & Java CVE's
-2026-11-20,Thuis,08:00,17:00,30,,,,,08:30,8.5,Nginx update + exploration playbook & pipelines flow.
-2026-11-23,Thuis,08:30,16:00,60,Thuis,20:00,21:30,0,08:00,8.0,- Release nginx 1.31.9 DEV - Gather all possible nginx containers - setup audit-nginx-version script
-2026-11-24,Thuis,08:15,16:30,60,Thuis,20:00,21:00,0,08:15,8.25,- Release nginx batch 1 to ACC & PROD - prepare release batch 2 & release to DEV - prepare release batch 2 ACC
-2026-11-26,Thuis,08:30,17:00,30,,,,,08:00,8.0,Fix last nginx containers —> venv10 compatibility  Release prod part 3
-2026-11-27,Thuis,08:15,16:30,30,,,,,07:45,7.75,Research NFS EVC & nfs usage WASO Access rights grafana Admin account
-2026-11-30,Thuis,08:30,17:30,60,Thuis,20:00,22:00,0,10:00,10.0,- architectural future planning proposal  - verify & create checklist NIS2 compatibility
-2026-12-01,Kantoor,Volledige dag,07:30,15:30,30,Thuis,20:00,21:00,0,08:30,8.5,-
-2026-11-25,Thuis,Volledige dag,08:30,17:00,30,,,,,08:00,8.0,- Rollout nginx: part 3 - NFS2root CVE research & mitigation
+2026-11-13,Thuis,08:15,17:00,30,,,,,08:15,8.25,- review documentation, reading into vaultwarden operator setup,
+2026-11-16,Thuis,08:40,16:00,30,Thuis,20:00,21:00,0,07:50,7.83,- Release Capmeeting to ACC - Installation K3s locally + start setup vault operator chart,,
+2026-11-17,Kantoor,07:30,16:00,30,,,,,08:00,8,Installation external secret operator with connection to Vaultwarden. Setup testcase with external secret ref To test: what if vaultwarden is down.  Does applications go down?,,
+2026-11-18,Kantoor,7:30,15:30,15,,,,,07:45,7.75,- architecture eso  - debugging openshift access,,
+2026-11-19,Thuis,08:30,16:30,60,Thuis,20:00,21:30,0,08:30,8.5,- base images - images builder - ci investigation - update nginx images --> Nginx & Java CVE's,,
+2026-11-20,Thuis,08:00,17:00,30,,,,,08:30,8.5,Nginx update + exploration playbook & pipelines flow.,,
+2026-11-23,Thuis,08:30,16:00,60,Thuis,20:00,21:30,0,08:00,8,- Release nginx 1.31.9 DEV - Gather all possible nginx containers - setup audit-nginx-version script,,
+2026-11-24,Thuis,08:15,16:30,60,Thuis,20:00,21:00,0,08:15,8.25,- Release nginx batch 1 to ACC & PROD - prepare release batch 2 & release to DEV - prepare release batch 2 ACC,,
+2026-11-25,Thuis,08:30,17:00,30,30,,,,,8,,,
+2026-11-26,Thuis,08:30,17:00,30,,,,,08:00,8,Fix last nginx containers —> venv10 compatibility  Release prod part 3,,
+2026-11-27,Thuis,08:15,16:30,30,,,,,07:45,7.75,Research NFS EVC & nfs usage WASO Access rights grafana Admin account,,
+2026-11-30,Thuis,08:30,17:30,60,Thuis,20:00,22:00,0,10:00,10,- architectural future planning proposal  - verify & create checklist NIS2 compatibility,,
+2026-12-01,Kantoor,07:30,15:30,30,Thuis,20:00,21:00,0,08:30,8.5,- Rollout nginx: part 3 - NFS2root CVE research & mitigation,,
+2026-12-02,Thuis,08:30,17:00,30,,,,,08:00,8,,,
+2026-12-03,Thuis,08:30,17:00,30,Thuis,20:00,22:00,,10:00,10,,,
+2026-12-04,Thuis,08:30,17:00,30,,,,,08:00,8,,,
+2026-12-07,Thuis,08:30,17:00,30,,,,,08:00,8,,,
+2026-12-08,Thuis,08:30,17:00,30,,,,,08:00,8,,,
+2026-12-09,Thuis,08:30,17:00,30,,,,,08:00,8,,,
+2026-12-10,Thuis,08:30,17:00,30,Thuis,20:00,22:00,,08:00,8,,,
+2026-12-11,Thuis,08:30,15:30,30,,,,,08:00,8,,,
+2026-12-14,Thuis,08:30,17:00,30,Thuis,20:00,21:00,,09:00,9,"- Post Mortum incident, release, authentication, ...",,
+2026-12-15,Kantoor,07:30,15:30,30,Thuis,20:00,21:00,0,08:30,8.5,"- release, fix cicd user, workaround CPU resources Prod, TCP-dump, L26",,
