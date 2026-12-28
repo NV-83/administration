@@ -14,9 +14,18 @@ on:
         required: false
         default: ''
       factuur_nr:
-        description: 'Factuurnummer forceren (leeg laten voor automatische teller 01, 02, ...)'
+        description: 'Factuurnummer forceren (leeg laten voor automatische teller 001, 002, ...)'
         required: false
         default: ''
+      betalingstermijn:
+        description: 'Betalingstermijn in dagen'
+        required: false
+        default: '30'
+      btw_toepassen:
+        description: 'BTW aanrekenen (21%)?'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -38,6 +47,8 @@ jobs:
           KLANT_NAAM: ${{ github.event.inputs.klant || 'waso' }}
           TARGET_MONTH: ${{ github.event.inputs.maand }}
           MANUAL_FACTUUR_NR: ${{ github.event.inputs.factuur_nr }}
+          BETALINGSTERMIJN_DAGEN: ${{ github.event.inputs.betalingstermijn || '30' }}
+          BTW_TOEPASSEN: ${{ github.event.inputs.btw_toepassen || 'false' }}
           DAG_TARIEF: "650.00"
           BTW_TARIEF: "21"
         run: python scripts/generate_invoice.py
@@ -47,10 +58,10 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "actions@github.com"
           git add data/facturatie/
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Factuur gegenereerd: ${{ steps.generate.outputs.klant }} - factuur_${{ steps.generate.outputs.factuur_nr }}" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Factuur gegenereerd: ${{ steps.generate.outputs.klant }} - factuur_${{ steps.generate.outputs.factuur_nr }}_NV-83" && git push)
 
       - name: Bewaar bestanden als artifact
         uses: actions/upload-artifact@v4
         with:
-          name: factuur-${{ steps.generate.outputs.klant }}-${{ steps.generate.outputs.factuur_nr }}
+          name: factuur_${{ steps.generate.outputs.factuur_nr }}_NV-83-${{ steps.generate.outputs.klant }}
           path: data/facturatie/
