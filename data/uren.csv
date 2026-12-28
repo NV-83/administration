@@ -26,3 +26,4 @@ datum,locatie,start,eind,pauze_min,locatie_extra,start_extra,eind_extra,pauze_ex
 2026-12-14,Thuis,08:30,17:00,30,Thuis,20:00,21:00,,09:00,9,"- Post Mortum incident, release, authentication, ...",,
 2026-12-15,Kantoor,07:30,15:30,30,Thuis,20:00,21:00,0,08:30,8.5,"- release, fix cicd user, workaround CPU resources Prod, TCP-dump, L26",,
 2026-12-17,Thuis,Volledige dag,08:30,17:00,30,,,,,08:00,8.0,-
+2026-12-16,Thuis,Volledige dag,08:30,17:00,30,,,,,08:00,8.0,-
